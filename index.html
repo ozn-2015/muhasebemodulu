@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kurs Takip Asistanı - Yönetici Muhasebe Modülü</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
     <style>
         :root {
             --primary: #10b981; /* Muhasebe için kurumsal yeşil */
@@ -29,7 +34,7 @@
         .kasa-pozitif { color: var(--primary); } .kasa-negatif { color: var(--danger); } .kasa-notr { color: var(--text); }
 
         /* Sekme Sistemi */
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 2px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 2px; flex-wrap: wrap;}
         .tab-btn { background: none; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; color: var(--secondary); cursor: pointer; border-radius: 6px 6px 0 0; }
         .tab-btn.active { color: var(--primary); background: white; border: 1px solid var(--border); border-bottom-color: white; margin-bottom: -3px; }
         .tab-content { display: none; background: var(--surface); padding: 20px; border-radius: 0 0 12px 12px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
@@ -52,6 +57,18 @@
         .history-list { max-height: 200px; overflow-y: auto; background: white; border: 1px solid var(--border); border-radius: 6px; padding: 5px; margin-top: 10px; }
         .history-item { padding: 8px; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
         .btn-del-icon { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.1rem; width: auto; padding: 0 5px; }
+
+        /* YENİ: MODERN RAPORLAMA BUTON TASARIMLARI */
+        .action-bar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .btn-pdf { background-color: #dc2626; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s ease; width: auto; font-size: 0.9rem; }
+        .btn-excel { background-color: #16a34a; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s ease; width: auto; font-size: 0.9rem; }
+        .btn-all-pdf { background-color: #4f46e5; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s ease; width: auto; font-size: 0.9rem; }
+        
+        .btn-pdf:hover, .btn-excel:hover, .btn-all-pdf:hover { 
+            opacity: 0.9; 
+            transform: translateY(-2px); 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15); 
+        }
 
         @media (max-width: 1024px) { .kasa-grid { grid-template-columns: repeat(2, 1fr); } .grid-split { grid-template-columns: 1fr; } }
         @media (max-width: 600px) { .kasa-grid { grid-template-columns: 1fr; } }
@@ -103,6 +120,13 @@
         </div>
 
         <div id="cariDetayAlani" style="display: none;">
+            
+            <div class="action-bar">
+                <button class="btn-pdf" onclick="exportTableToPDF('ogretmenOgrenciDagitimTable', 'Öğretmen Cari Ekstresi', 'Ogretmen_Cari_Dokum')">📄 Seçili Öğretmeni PDF İndir</button>
+                <button class="btn-excel" onclick="exportTableToExcel('ogretmenOgrenciDagitimTable', 'Ogretmen_Cari_Dokum')">📊 Seçili Öğretmeni Excel İndir</button>
+                <button class="btn-all-pdf" onclick="exportAllTeachersPDF()">📑 Tüm Öğretmenleri PDF Yap (Toplu Döküm)</button>
+            </div>
+
             <div class="grid-split">
                 <div>
                     <div class="sub-box" style="margin-bottom: 20px; background: #fffcf2; border-color: #ffe0b2;">
@@ -167,7 +191,15 @@
     </div>
 
     <div id="tab1" class="tab-content">
-        <h4>📋 Tüm Öğretmenlerin Genel Hakediş Özet Mizanı</h4>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <h4 style="margin: 0;">📋 Tüm Öğretmenlerin Genel Hakediş Özet Mizanı</h4>
+            
+            <div class="action-bar" style="margin-bottom: 0;">
+                <button class="btn-pdf" onclick="exportTableToPDF('genelOgretmenOzetTable', 'Genel Öğretmen Mizanı', 'Genel_Mizan')">📄 PDF İndir</button>
+                <button class="btn-excel" onclick="exportTableToExcel('genelOgretmenOzetTable', 'Genel_Mizan')">📊 Excel İndir</button>
+            </div>
+        </div>
+        
         <div style="overflow-x: auto;">
             <table id="genelOgretmenOzetTable">
                 <thead>
@@ -187,8 +219,16 @@
     </div>
 
     <div id="tab2" class="tab-content">
-        <h4>🏛️ Kurum Genel Finansal Durum Raporu (Büyük Özet)</h4>
-        <table style="max-width: 650px; margin-top: 15px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; max-width: 750px;">
+            <h4 style="margin: 0;">🏛️ Kurum Genel Finansal Durum Raporu (Büyük Özet)</h4>
+            
+            <div class="action-bar" style="margin-bottom: 0;">
+                <button class="btn-pdf" onclick="exportTableToPDF('kurumFinansTable', 'Kurum Finansal Kapanış Özeti', 'Kurum_Finans_Raporu')">📄 PDF İndir</button>
+                <button class="btn-excel" onclick="exportTableToExcel('kurumFinansTable', 'Kurum_Finans_Raporu')">📊 Excel İndir</button>
+            </div>
+        </div>
+
+        <table id="kurumFinansTable" style="max-width: 750px;">
             <tbody>
                 <tr>
                     <td><strong>Toplam Verilen Ders Saati:</strong></td>
@@ -232,9 +272,8 @@
     </div>
 
     <script>
-        // Veritabanı Tanımlamaları (Ana koddaki Local Storage verilerine bağlanma)
+        // Veritabanı Tanımlamaları
         let students = JSON.parse(localStorage.getItem('kursOgrencileri')) || [];
-        // Muhasebe Özel Ayarları (Yüzdelikler ve yapılan ödemeler burada saklanır)
         let muhasebeDB = JSON.parse(localStorage.getItem('kursMuhasebe')) || { anlasmalar: {}, odemeler: {} };
 
         window.onload = () => {
@@ -253,18 +292,28 @@
             return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
         }
 
-        // Sekmeler Arası Geçiş ve Anında Veri Güncelleme Algoritması
+        // YENİ: PDF için Türkçe Karakter Düzenleyici Motor
+        function convertTrForPDF(text) {
+            if (!text) return '';
+            return text.toString()
+                .replace(/Ğ/g, 'G').replace(/ğ/g, 'g')
+                .replace(/Ü/g, 'U').replace(/ü/g, 'u')
+                .replace(/Ş/g, 'S').replace(/ş/g, 's')
+                .replace(/İ/g, 'I').replace(/ı/g, 'i')
+                .replace(/Ö/g, 'O').replace(/ö/g, 'o')
+                .replace(/Ç/g, 'C').replace(/ç/g, 'c');
+        }
+
+        // Sekmeler Arası Geçiş
         function switchTab(index) {
             document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('active', i === index));
             document.querySelectorAll('.tab-content').forEach((content, i) => content.classList.toggle('active', i === index));
             
-            // Tıklanan sekmeye göre verileri tazeleyerek göster
             if (index === 0) loadOgretmenCari();
             if (index === 1) renderGenelOzetTablosu();
             if (index === 2) renderKurumFinansalOzeti();
         }
 
-        // Benzersiz Öğretmen Listesini Çıkarma
         function getActiveTeachers() {
             let teachers = new Set();
             students.forEach(s => {
@@ -280,84 +329,62 @@
             teachers.forEach(t => { select.innerHTML += `<option value="${t}">${t}</option>`; });
         }
 
-        // CRITICAL: DERS TARİHİNE GÖRE DİNAMİK ORAN BULMA ALGORİTMASI (Gelişmiş Pro Versiyon)
+        // DERS TARİHİNE GÖRE DİNAMİK ORAN BULMA ALGORİTMASI
         function getOgretmenOranForDate(teacherName, checkDateStr) {
             const teacherKey = teacherName.trim().toLowerCase();
-            if (!muhasebeDB.anlasmalar[teacherKey] || muhasebeDB.anlasmalar[teacherKey].length === 0) {
-                return 50; // Eğer hiç oran girilmediyse varsayılan %50 kabul edilir.
-            }
+            if (!muhasebeDB.anlasmalar[teacherKey] || muhasebeDB.anlasmalar[teacherKey].length === 0) return 50;
             
-            // Anlaşmaları kronolojik olarak (eskiden yeniye) sırala
             let anlasmalar = [...muhasebeDB.anlasmalar[teacherKey]].sort((a,b) => new Date(a.tarih) - new Date(b.tarih));
             let appliedOran = 50; 
-            
             const checkDate = new Date(checkDateStr);
-            // Tarih kontrol döngüsü: Ders tarihinden küçük veya eşit olan EN SON girilmiş oranı bulur
             for(let i = 0; i < anlasmalar.length; i++) {
                 const contractDate = new Date(anlasmalar[i].tarih);
-                if (checkDate >= contractDate) {
-                    appliedOran = anlasmalar[i].oran;
-                }
+                if (checkDate >= contractDate) { appliedOran = anlasmalar[i].oran; }
             }
             return appliedOran;
         }
 
         function saveMuhasebe() {
             localStorage.setItem('kursMuhasebe', JSON.stringify(muhasebeDB));
-            calculateKasaKartlari(); // Kasa üst kartlarını anında güncelle
+            calculateKasaKartlari(); 
         }
 
-        // --- ORAN ANLAŞMASI EKLE/SİL ---
         function addOranAnlasmasi() {
             const teacher = document.getElementById('cariOgretmenSelect').value;
             const tarih = document.getElementById('oranBaslangicTarihi').value;
-            const oran = parseFloat(document.getElementById('oranYuzde').value); // Küsüratlı oran girilebilir
-            
+            const oran = parseFloat(document.getElementById('oranYuzde').value); 
             if(!teacher || !tarih || isNaN(oran) || oran < 0 || oran > 100) return alert("Lütfen geçerli tarih ve oran (%) giriniz.");
             const teacherKey = teacher.trim().toLowerCase();
-            
             if(!muhasebeDB.anlasmalar[teacherKey]) muhasebeDB.anlasmalar[teacherKey] = [];
             muhasebeDB.anlasmalar[teacherKey].push({ id: Date.now().toString(), tarih, oran });
-            
-            saveMuhasebe();
-            loadOgretmenCari();
-            document.getElementById('oranYuzde').value = '';
+            saveMuhasebe(); loadOgretmenCari(); document.getElementById('oranYuzde').value = '';
         }
 
         function deleteOranAnlasmasi(teacherKey, id) {
             if(confirm("Bu oran anlaşmasını silmek istediğinize emin misiniz? Geçmiş tüm hesaplar yeniden güncellenecektir!")) {
                 muhasebeDB.anlasmalar[teacherKey] = muhasebeDB.anlasmalar[teacherKey].filter(x => x.id !== id);
-                saveMuhasebe();
-                loadOgretmenCari();
+                saveMuhasebe(); loadOgretmenCari();
             }
         }
 
-        // --- ÖĞRETMEN ÖDEMESİ EKLE/SİL ---
         function addOgretmenOdeme() {
             const teacher = document.getElementById('cariOgretmenSelect').value;
             const tarih = document.getElementById('ogretmenOdemeTarih').value;
             const miktar = parseFloat(document.getElementById('ogretmenOdemeMiktar').value);
-            
             if(!teacher || !tarih || isNaN(miktar) || miktar <= 0) return alert("Lütfen geçerli bir ödeme tutarı giriniz.");
             const teacherKey = teacher.trim().toLowerCase();
-            
             if(!muhasebeDB.odemeler[teacherKey]) muhasebeDB.odemeler[teacherKey] = [];
             muhasebeDB.odemeler[teacherKey].push({ id: Date.now().toString(), tarih, miktar });
-            
-            saveMuhasebe();
-            loadOgretmenCari();
-            document.getElementById('ogretmenOdemeMiktar').value = '';
+            saveMuhasebe(); loadOgretmenCari(); document.getElementById('ogretmenOdemeMiktar').value = '';
         }
 
         function deleteOgretmenOdeme(teacherKey, id) {
             if(confirm("Bu ödeme kaydını silmek istediğinize emin misiniz?")) {
                 muhasebeDB.odemeler[teacherKey] = muhasebeDB.odemeler[teacherKey].filter(x => x.id !== id);
-                saveMuhasebe();
-                loadOgretmenCari();
+                saveMuhasebe(); loadOgretmenCari();
             }
         }
 
-        // --- ÖĞRETMEN DETAYLI CARİ HESABINI DÖKME ---
         function loadOgretmenCari() {
             const teacher = document.getElementById('cariOgretmenSelect').value;
             const detayAlani = document.getElementById('cariDetayAlani');
@@ -366,27 +393,22 @@
             
             const teacherKey = teacher.trim().toLowerCase();
             
-            // 1. Oran Geçmişini Listeleme
+            // Oran Geçmişi
             const oranList = document.getElementById('oranGecmisiList'); oranList.innerHTML = '';
             let anlasmalar = muhasebeDB.anlasmalar[teacherKey] || [];
-            anlasmalar.sort((a,b) => new Date(b.tarih) - new Date(a.tarih)); // Yeniden eskiye
+            anlasmalar.sort((a,b) => new Date(b.tarih) - new Date(a.tarih)); 
             if(anlasmalar.length === 0) oranList.innerHTML = '<div style="padding:8px; color:var(--secondary);">Kayıtlı özel oran yok (Varsayılan: %50)</div>';
-            anlasmalar.forEach(a => {
-                oranList.innerHTML += `<div class="history-item"><span>📅 ${formatDate(a.tarih)} itibariyle: <strong>%${a.oran}</strong></span><button class="btn-del-icon" onclick="deleteOranAnlasmasi('${teacherKey}','${a.id}')">❌</button></div>`;
-            });
+            anlasmalar.forEach(a => { oranList.innerHTML += `<div class="history-item"><span>📅 ${formatDate(a.tarih)} itibariyle: <strong>%${a.oran}</strong></span><button class="btn-del-icon" onclick="deleteOranAnlasmasi('${teacherKey}','${a.id}')">❌</button></div>`; });
 
-            // 2. Ödemeler Geçmişini Listeleme
+            // Ödemeler Geçmişi
             const odemeList = document.getElementById('ogretmenOdemelerGecmisiList'); odemeList.innerHTML = '';
             let odemeler = muhasebeDB.odemeler[teacherKey] || [];
-            odemeler.sort((a,b) => new Date(b.tarih) - new Date(a.tarih)); // Yeniden eskiye
+            odemeler.sort((a,b) => new Date(b.tarih) - new Date(a.tarih)); 
             let tOdenen = 0;
-            odemeler.forEach(o => {
-                tOdenen += o.miktar;
-                odemeList.innerHTML += `<div class="history-item"><span>📅 ${formatDate(o.tarih)} | <strong>${formatMoney(o.miktar)}</strong></span><button class="btn-del-icon" onclick="deleteOgretmenOdeme('${teacherKey}','${o.id}')">❌</button></div>`;
-            });
+            odemeler.forEach(o => { tOdenen += o.miktar; odemeList.innerHTML += `<div class="history-item"><span>📅 ${formatDate(o.tarih)} | <strong>${formatMoney(o.miktar)}</strong></span><button class="btn-del-icon" onclick="deleteOgretmenOdeme('${teacherKey}','${o.id}')">❌</button></div>`; });
             if(odemeler.length === 0) odemeList.innerHTML = '<div style="padding:8px; color:var(--secondary);">Henüz ödeme yapılmamış.</div>';
 
-            // 3. Öğrenci ve Ders Dağılım Hesaplama
+            // Ders Dağılımı
             const tbody = document.querySelector('#ogretmenOgrenciDagitimTable tbody'); tbody.innerHTML = '';
             let tSaat = 0, tGetiri = 0, tHakedis = 0;
 
@@ -394,24 +416,17 @@
                 if(!s.dersKayitlari) return;
                 s.dersKayitlari.forEach(d => {
                     if(d.ogretmen.trim().toLowerCase() === teacherKey) {
-                        let sSaat = 0;
-                        let sHakedis = 0;
-                        
+                        let sSaat = 0, sHakedis = 0;
                         d.katilimlar.forEach(k => {
                             if(k.durum === 'Geldi') {
                                 sSaat += k.saat;
-                                // Her yoklama saati için o tarihteki oranı bulup çarpıyoruz
                                 let anlikOran = getOgretmenOranForDate(teacher, k.tarih);
                                 sHakedis += (k.saat * d.ucret) * (anlikOran / 100);
                             }
                         });
-
                         let sGetiri = sSaat * d.ucret;
                         if(sSaat > 0) {
-                            tSaat += sSaat; 
-                            tGetiri += sGetiri; 
-                            tHakedis += sHakedis;
-                            // Görsel olarak ortalama oranı göster (Sadece tablo görünümü içindir, matematik anlık oranlarla hesaplanır)
+                            tSaat += sSaat; tGetiri += sGetiri; tHakedis += sHakedis;
                             let displayOran = sHakedis > 0 ? `%${((sHakedis / sGetiri) * 100).toFixed(1)}` : `%${getOgretmenOranForDate(teacher, new Date().toISOString().slice(0,10))}`;
                             tbody.innerHTML += `<tr><td>${s.adSoyad}</td><td>${d.brans}</td><td>${sSaat} Saat</td><td>${formatMoney(sGetiri)}</td><td>${displayOran}</td><td>${formatMoney(sHakedis)}</td></tr>`;
                         }
@@ -419,7 +434,6 @@
                 });
             });
 
-            // Alt Toplam Satırı
             let tKalanBorc = tHakedis - tOdenen;
             tbody.innerHTML += `
                 <tr class="toplam-row"><td>TOPLAM / HAKEDİŞ</td><td>-</td><td>${tSaat} Saat</td><td>${formatMoney(tGetiri)}</td><td>-</td><td>${formatMoney(tHakedis)}</td></tr>
@@ -428,11 +442,9 @@
             `;
         }
 
-        // --- SEKME 2: GENEL ÖZET TABLOSU MOTORU ---
         function renderGenelOzetTablosu() {
             const tbody = document.querySelector('#genelOgretmenOzetTable tbody'); tbody.innerHTML = '';
             const teachers = getActiveTeachers();
-            
             let gSaat = 0, gGetiri = 0, gHakedis = 0, gOdenen = 0, gKalan = 0;
 
             teachers.forEach(t => {
@@ -455,12 +467,11 @@
                     });
                 });
 
-                // Öğretmene yapılan toplam ödemeler
                 let tOdenen = (muhasebeDB.odemeler[tKey] || []).reduce((sum, o) => sum + o.miktar, 0);
                 let tKalan = tHakedis - tOdenen;
                 let tYonetim = tGetiri - tHakedis;
 
-                if(tSaat > 0 || tOdenen > 0) { // Sadece işlemi olan öğretmenleri tabloya ekle
+                if(tSaat > 0 || tOdenen > 0) { 
                     gSaat += tSaat; gGetiri += tGetiri; gHakedis += tHakedis; gOdenen += tOdenen; gKalan += tKalan;
                     tbody.innerHTML += `
                         <tr>
@@ -476,7 +487,6 @@
                 }
             });
 
-            // Genel Toplam Satırı
             tbody.innerHTML += `
                 <tr class="toplam-row">
                     <td>GENEL TOPLAM</td>
@@ -490,7 +500,6 @@
             `;
         }
 
-        // --- SEKME 3: BÜYÜK KURUMSAL FİNANSAL ÖZET ---
         function renderKurumFinansalOzeti() {
             let tSaat = 0, tGetiri = 0, tHakedis = 0, tAlinanTahsilat = 0;
 
@@ -500,8 +509,7 @@
                     tAlinanTahsilat += d.odemeler.reduce((sum, p) => sum + p.miktar, 0);
                     d.katilimlar.forEach(k => {
                         if(k.durum === 'Geldi') {
-                            tSaat += k.saat;
-                            tGetiri += (k.saat * d.ucret);
+                            tSaat += k.saat; tGetiri += (k.saat * d.ucret);
                             let cOran = getOgretmenOranForDate(d.ogretmen, k.tarih);
                             tHakedis += (k.saat * d.ucret) * (cOran / 100);
                         }
@@ -510,9 +518,7 @@
             });
 
             let tOdenenHakedis = 0;
-            Object.keys(muhasebeDB.odemeler).forEach(key => {
-                tOdenenHakedis += muhasebeDB.odemeler[key].reduce((sum, o) => sum + o.miktar, 0);
-            });
+            Object.keys(muhasebeDB.odemeler).forEach(key => { tOdenenHakedis += muhasebeDB.odemeler[key].reduce((sum, o) => sum + o.miktar, 0); });
 
             document.getElementById('finToplamDersSaat').textContent = tSaat + " Saat";
             document.getElementById('finToplamBrutGetiri').textContent = formatMoney(tGetiri);
@@ -521,17 +527,14 @@
             document.getElementById('finToplamOgretmenHakedis').textContent = formatMoney(tHakedis);
             document.getElementById('finOgretmenlereOdenen').textContent = formatMoney(tOdenenHakedis);
             document.getElementById('finKalanOgretmenHakedis').textContent = formatMoney(tHakedis - tOdenenHakedis);
-            
             document.getElementById('finYonetimPayiToplam').textContent = formatMoney(tGetiri - tHakedis);
             
-            // GERÇEK NAKİT KASA
             let gercekNakit = tAlinanTahsilat - tOdenenHakedis;
             const gercekKasaEl = document.getElementById('finGercekKasa');
             gercekKasaEl.textContent = formatMoney(gercekNakit);
             gercekKasaEl.style.color = gercekNakit >= 0 ? "#157347" : "var(--danger)";
         }
 
-        // --- ÜST KASA KARTLARINI HESAPLAMA MOTORU ---
         function calculateKasaKartlari() {
             let tTahsilat = 0, tGetiri = 0;
             students.forEach(s => {
@@ -541,21 +544,153 @@
                     d.katilimlar.forEach(k => { if(k.durum === 'Geldi') tGetiri += (k.saat * d.ucret); });
                 });
             });
-
             let tOdenenHakedis = 0;
-            Object.keys(muhasebeDB.odemeler).forEach(key => {
-                tOdenenHakedis += muhasebeDB.odemeler[key].reduce((sum, o) => sum + o.miktar, 0);
-            });
-
+            Object.keys(muhasebeDB.odemeler).forEach(key => { tOdenenHakedis += muhasebeDB.odemeler[key].reduce((sum, o) => sum + o.miktar, 0); });
             let netNakitKasa = tTahsilat - tOdenenHakedis;
 
             document.getElementById('kasaAlinanTahsilat').textContent = formatMoney(tTahsilat);
             document.getElementById('kasaOdenenHakedis').textContent = formatMoney(tOdenenHakedis);
             document.getElementById('kasaToplamAlacak').textContent = formatMoney(tGetiri - tTahsilat);
-            
             const nKasaElement = document.getElementById('kasaNetNakit');
             nKasaElement.textContent = formatMoney(netNakitKasa);
             nKasaElement.className = "tutar " + (netNakitKasa >= 0 ? "kasa-pozitif" : "kasa-negatif");
+        }
+
+        // =====================================================================
+        // YENİ EKLENEN PROFESYONEL PDF VE EXCEL ÇIKTI MOTORLARI
+        // =====================================================================
+
+        // 1. Standart HTML Tabloyu Excel Olarak İndirme (Tüm Sekmeler İçin)
+        function exportTableToExcel(tableId, filename) {
+            let table = document.getElementById(tableId);
+            if(!table) return;
+            // Tabloyu Excel Kitabına Çevir
+            let wb = XLSX.utils.table_to_book(table, {sheet: "Rapor"});
+            // Excel Dosyasını İndir
+            XLSX.writeFile(wb, filename + "_" + new Date().toISOString().slice(0,10) + ".xlsx");
+        }
+
+        // 2. Standart HTML Tabloyu PDF Olarak İndirme (Sekme 1, 2, 3 İçin)
+        function exportTableToPDF(tableId, title, filename) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4'); // Tablolar geniş olduğu için 'l' (yatay) kağıt
+            
+            // Başlık ve Tarih Ekle
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(15);
+            doc.text(convertTrForPDF(title), 14, 15);
+            
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text(convertTrForPDF("Rapor Tarihi: " + new Date().toLocaleDateString('tr-TR')), 14, 22);
+            
+            // Tablo Çizimi
+            let tableColor = [16, 185, 129]; // Varsayılan Yeşil
+            if(tableId === 'ogretmenOgrenciDagitimTable') {
+                const teacher = document.getElementById('cariOgretmenSelect').value;
+                doc.text(convertTrForPDF("Seçili Öğretmen: " + teacher), 14, 28);
+                tableColor = [37, 99, 235]; // Mavi
+            }
+
+            doc.autoTable({
+                html: '#' + tableId,
+                startY: tableId === 'ogretmenOgrenciDagitimTable' ? 32 : 28,
+                styles: { font: 'helvetica', fontSize: 9 },
+                headStyles: { fillColor: tableColor }
+            });
+
+            doc.save(filename + "_" + new Date().toISOString().slice(0,10) + '.pdf');
+        }
+
+        // 3. EN GELİŞMİŞ ALGORİTMA: Tüm Öğretmenleri Arka Arkaya Tek PDF'te Çıkarma
+        function exportAllTeachersPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4'); // 'p' dikey A4
+            const teachers = getActiveTeachers();
+            
+            if (teachers.length === 0) return alert("Sistemde aktif ders veren öğretmen bulunamadı.");
+
+            // Her bir öğretmenin verisini arka planda hesaplayıp PDF'e sayfa sayfa dökme
+            teachers.forEach((teacher, index) => {
+                const tKey = teacher.trim().toLowerCase();
+                let tSaat = 0, tGetiri = 0, tHakedis = 0;
+                let tableData = [];
+
+                students.forEach(s => {
+                    if(!s.dersKayitlari) return;
+                    s.dersKayitlari.forEach(d => {
+                        if(d.ogretmen.trim().toLowerCase() === tKey) {
+                            let sSaat = 0; let sHakedis = 0;
+                            d.katilimlar.forEach(k => {
+                                if(k.durum === 'Geldi') {
+                                    sSaat += k.saat;
+                                    let anlikOran = getOgretmenOranForDate(teacher, k.tarih);
+                                    sHakedis += (k.saat * d.ucret) * (anlikOran / 100);
+                                }
+                            });
+                            let sGetiri = sSaat * d.ucret;
+                            if(sSaat > 0) {
+                                tSaat += sSaat; tGetiri += sGetiri; tHakedis += sHakedis;
+                                let displayOran = `%${((sHakedis / sGetiri) * 100).toFixed(1)}`;
+                                tableData.push([
+                                    convertTrForPDF(s.adSoyad), 
+                                    convertTrForPDF(d.brans), 
+                                    `${sSaat} Saat`, 
+                                    formatMoney(sGetiri), 
+                                    displayOran, 
+                                    formatMoney(sHakedis)
+                                ]);
+                            }
+                        }
+                    });
+                });
+
+                let tOdenen = (muhasebeDB.odemeler[tKey] || []).reduce((sum, o) => sum + o.miktar, 0);
+                let tKalanBorc = tHakedis - tOdenen;
+
+                // PDF Başlık Alanı
+                doc.setFontSize(14);
+                doc.setFont("helvetica", "bold");
+                doc.setTextColor(37, 99, 235);
+                doc.text(convertTrForPDF(`OGRETMEN CARI EKSTRESI - ${teacher}`), 14, 15);
+                
+                doc.setFontSize(10);
+                doc.setFont("helvetica", "normal");
+                doc.setTextColor(0, 0, 0);
+                doc.text(convertTrForPDF(`Rapor Tarihi: ${new Date().toLocaleDateString('tr-TR')}`), 14, 22);
+
+                // Tablo
+                doc.autoTable({
+                    startY: 28,
+                    head: [[convertTrForPDF('Ogrenci'), convertTrForPDF('Brans'), convertTrForPDF('Saat'), convertTrForPDF('Kurum Getiri'), convertTrForPDF('Oran'), convertTrForPDF('Hakedis')]],
+                    body: tableData,
+                    styles: { font: 'helvetica', fontSize: 9 },
+                    headStyles: { fillColor: [37, 99, 235] }
+                });
+
+                let finalY = doc.lastAutoTable.finalY + 10;
+                
+                // Alt Toplam Bölümü (PDF İçine Çizim)
+                doc.setFontSize(10);
+                doc.setFont("helvetica", "bold");
+                doc.text(convertTrForPDF(`Toplam Verilen Ders: ${tSaat} Saat`), 14, finalY);
+                doc.text(convertTrForPDF(`Toplam Kurum Getirisi: ${formatMoney(tGetiri)}`), 14, finalY + 5);
+                
+                doc.text(convertTrForPDF(`Toplam Ogretmen Hakedisi: ${formatMoney(tHakedis)}`), 14, finalY + 15);
+                doc.setTextColor(220, 38, 38);
+                doc.text(convertTrForPDF(`Kasadan Odenen Tutar: ${formatMoney(tOdenen)}`), 14, finalY + 20);
+                doc.setTextColor(16, 185, 129);
+                doc.text(convertTrForPDF(`OGRETMEN KALAN ALACAGI: ${formatMoney(tKalanBorc)}`), 14, finalY + 25);
+                doc.setTextColor(0, 0, 0);
+
+                // Eğer son öğretmen değilse, yeni A4 kağıdı ekle (Sayfa Atla)
+                if (index < teachers.length - 1) {
+                    doc.addPage();
+                }
+            });
+
+            // Tüm işlemleri bitirip topluca tek PDF olarak indir
+            doc.save("Tum_Ogretmenler_Ay_Sonu_Kapanis.pdf");
         }
     </script>
 </body>
